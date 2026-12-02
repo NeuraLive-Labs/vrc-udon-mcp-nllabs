@@ -48,7 +48,7 @@ function getDefaultConfig(rootDir: string): AppConfig {
     repository: {
       url: 'https://github.com/niaka3dayo/agent-skills-vrc-udon',
       path: resolve(rootDir, 'agent-skills-vrc-udon'),
-      branch: 'main',
+      branch: 'dev',
     },
     sdkVersion: '3.10.4',
     language: 'es',

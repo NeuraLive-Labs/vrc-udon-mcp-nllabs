@@ -40,6 +40,7 @@ Use the **vrchat-udon** MCP before writing UdonSharp. Do not invent APIs or netw
 ## Hard constraints (never ignore)
 
 - No \`List<T>\`, \`Dictionary\`, LINQ, coroutines, async/await, generics as in full C#
+- No non-\`const\` \`static\` fields (\`static readonly\` / static auto-properties included); \`static\` methods are OK
 - Synced vars need ownership; prefer \`BehaviourSyncMode.Manual\` + \`RequestSerialization()\`
 - Prefer fixed arrays / Udon-safe types from constraints docs
 

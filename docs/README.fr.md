@@ -73,7 +73,7 @@ Modifiez `config.json` à la racine du projet :
   "repository": {
     "url": "https://github.com/niaka3dayo/agent-skills-vrc-udon",
     "path": "./agent-skills-vrc-udon",
-    "branch": "main"
+    "branch": "dev"
   },
   "sdkVersion": "3.10.4",
   "language": "fr",

@@ -25,7 +25,7 @@ MCP server for VRChat UdonSharp development — exposes the [agent-skills-vrc-ud
 
 ## What is this?
 
-`vrc-udon-mcp-nllabs` (`vrchat-udon-mcp`) is a **stdio MCP server** that indexes, searches, and validates UdonSharp documentation from the `agent-skills-vrc-udon` repository at runtime. No hardcoded docs — the remote repo is the single source of truth.
+`vrc-udon-mcp-nllabs` (`vrchat-udon-mcp`) is a **stdio MCP server** that indexes, searches, and validates UdonSharp documentation from the `agent-skills-vrc-udon` repository at runtime. No hardcoded docs — the remote repo is the single source of truth. Sync defaults to the upstream `dev` branch (auto-pull on every MCP start) so constraint fixes land before the next tagged release.
 
 | | |
 |---|---|

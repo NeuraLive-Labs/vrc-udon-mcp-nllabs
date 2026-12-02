@@ -28,6 +28,47 @@ public class Test : UdonSharpBehaviour {
     expect(result.issues.some((i) => i.sourcePath.includes('udonsharp'))).toBe(true);
   });
 
+  it('detects non-const static fields from repository rules', () => {
+    const code = `
+using UdonSharp;
+public class Test : UdonSharpBehaviour {
+    private static int sharedCount;
+    private static readonly float Bias = 0.1f;
+}`;
+    const result = validator.validate(code);
+    expect(result.valid).toBe(false);
+    expect(
+      result.issues.some(
+        (i) =>
+          i.message.toLowerCase().includes('static') &&
+          i.message.toLowerCase().includes('field'),
+      ),
+    ).toBe(true);
+  });
+
+  it('does not flag static methods as static-field violations', () => {
+    const code = `
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+[UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
+public class Test : UdonSharpBehaviour
+{
+    public static int Add(int a, int b) { return a + b; }
+    void Start() { }
+}`;
+    const result = validator.validate(code);
+    expect(
+      result.issues.some(
+        (i) =>
+          i.message.toLowerCase().includes('static') &&
+          i.message.toLowerCase().includes('field'),
+      ),
+    ).toBe(false);
+    expect(result.summary.errors).toBe(0);
+  });
+
   it('detects missing UdonSharpBehaviour', () => {
     const code = `public class Test : MonoBehaviour { }`;
     const result = validator.validate(code);

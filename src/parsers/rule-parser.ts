@@ -26,7 +26,9 @@ export class RuleParser {
 
   private parseHookFile(doc: IndexedDocument, seen: Set<string>): ValidationRule[] {
     const rules: ValidationRule[] = [];
-    const pattern = /\$FileContent\s+-match\s+'([^']+)'[\s\S]*?\$Warnings\s*\+=\s*"\[UdonSharp\]\s*(\w+):\s*([^"]+)"/g;
+    // Legacy: $FileContent -match '...'; current skills hooks: $MaskedSource / $FlatSource -match '...'
+    const pattern =
+      /\$\w+(?:Content|Source)\s+-match\s+'([^']+)'[\s\S]*?\$Warnings\s*\+=\s*"\[UdonSharp\]\s*(\w+):\s*([^"]+)"/g;
     let match: RegExpExecArray | null;
     let ruleIndex = 0;
 
@@ -115,11 +117,22 @@ export class RuleParser {
   }
 
   private featureToPatterns(feature: string): string[] {
+    const plain = stripMarkdown(feature).toLowerCase();
+    // agent-skills: non-const static fields / readonly / auto-properties are blocked;
+    // bare backtick `static` would false-positive on static methods.
+    if (/\bstatic\b/.test(plain) && /\bfields?\b/.test(plain)) {
+      return [
+        String.raw`\bstatic\s+(?:readonly\s+)?(?!class\b|void\b|partial\b)[\w.<>\[\],\s]+\s+\w+\s*(?:[=;]|\{)`,
+      ];
+    }
+
     const patterns: string[] = [];
     const backtickTerms = feature.match(/`([^`]+)`/g);
     if (backtickTerms) {
       for (const term of backtickTerms) {
         const cleaned = term.replace(/`/g, '').trim();
+        // Too broad alone — would match allowed `static` methods or `const` fields.
+        if (cleaned === 'static' || cleaned === 'const') continue;
         if (cleaned.length > 0 && cleaned.length < 60) {
           patterns.push(this.termToRegex(cleaned));
         }
@@ -129,12 +142,27 @@ export class RuleParser {
   }
 
   private termToRegex(term: string): string {
-    const escaped = term
+    // Generic collections in constraints tables: match List<int> not only List<T>.
+    const collection = term.match(/^(List|Dictionary|HashSet|Queue|Stack)\s*</i);
+    if (collection?.[1]) {
+      return `${collection[1]}\\s*<`;
+    }
+
+    // StartCoroutine() / Foo() → allow args between parens.
+    if (/\(\)\s*$/.test(term)) {
+      const base = term.replace(/\(\)\s*$/, '').trim();
+      const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return `${escapedBase}\\s*\\(`;
+    }
+
+    return term
       .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/<T>/g, '<[^>]+>')
+      .replace(/<T,\s*K>/g, '<[^>]+>')
+      .replace(/<TKey,\s*TValue>/g, '<[^>]+>')
       .replace(/\\<T\\>/g, '<[^>]+>')
       .replace(/\\<T,\s*K\\>/g, '<[^>]+>')
       .replace(/\\<TKey,\s*TValue\\>/g, '<[^>]+>');
-    return escaped;
   }
 
   private findColumnIndex(headers: string[], candidates: string[]): number {
